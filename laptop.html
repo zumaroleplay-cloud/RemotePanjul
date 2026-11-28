@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laptop Remote</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f5f5f7;color:#222;font-family:system-ui,sans-serif}
+.card{background:#fff;border-radius:16px;padding:28px;box-shadow:0 4px 20px rgba(0,0,0,.08);width:min(420px,92vw);text-align:center}
+h2{margin:0 0 16px}
+button{padding:12px 18px;border-radius:10px;border:0;background:#2563eb;color:#fff;font-size:15px;cursor:pointer;margin:6px}
+button.sec{background:#e5e7eb;color:#111}
+.label{margin-top:16px;font-size:14px;color:#666}
+.big{font-size:28px;font-weight:700;letter-spacing:2px;font-family:ui-monospace,monospace;margin:4px 0}
+#status{margin-top:18px;font-weight:600;min-height:22px}
+.ok{color:#16a34a}
+.wait{color:#d97706}
+.hidden{display:none}
+.hint{font-size:14px;color:#555;margin:10px 0}
+</style>
+</head>
+<body>
+<div class="card">
+
+  <div id="step1">
+    <h2>Ini perangkat apa?</h2>
+    <button id="pickLaptop">Laptop ini</button>
+    <button id="pickAndroid" class="sec">Android</button>
+  </div>
+
+  <div id="laptopPanel" class="hidden">
+    <h2>Laptop ini</h2>
+    <div class="label">IP WiFi</div>
+    <div class="big" id="ip">...</div>
+    <div class="label">PIN</div>
+    <div class="big" id="pin">...</div>
+    <p class="hint">Masukkan IP dan PIN ini di HP, lalu klik Hubungkan.</p>
+    <button id="connect">Hubungkan</button>
+    <div id="status"></div>
+    <p><button class="sec" id="back1">Kembali</button></p>
+  </div>
+
+  <div id="androidPanel" class="hidden">
+    <h2>Di Android</h2>
+    <p class="hint">Buka alamat ini di Chrome HP:</p>
+    <div class="big" id="remoteUrl" style="font-size:16px">...</div>
+    <p class="hint">Lalu masukkan IP <b id="ip2">...</b> dan PIN yang tampil di laptop ini.</p>
+    <p><button class="sec" id="back2">Kembali</button></p>
+  </div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let info = null, timer = null;
+
+async function loadInfo() {
+  info = await (await fetch('/api/info')).json();
+  $('ip').textContent = info.ip;
+  $('pin').textContent = info.pin;
+  $('ip2').textContent = info.ip;
+  $('remoteUrl').textContent = `http://${info.ip}:${info.port}/remote`;
+}
+
+function show(id) {
+  ['step1', 'laptopPanel', 'androidPanel'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+}
+
+$('pickLaptop').onclick = () => show('laptopPanel');
+$('pickAndroid').onclick = () => show('androidPanel');
+$('back1').onclick = () => show('step1');
+$('back2').onclick = () => show('step1');
+
+$('connect').onclick = () => {
+  $('status').className = 'wait';
+  $('status').textContent = 'Mencari HP...';
+  if (!timer) timer = setInterval(poll, 1000);
+};
+
+async function poll() {
+  const s = await (await fetch('/api/status')).json();
+  if (s.paired) {
+    $('status').className = 'ok';
+    $('status').textContent = `Terhubung dengan HP (${s.phone_ip}) ✓`;
+    clearInterval(timer);
+    timer = null;
+  }
+}
+
+loadInfo();
+</script>
+</body>
+</html>
